@@ -14,8 +14,8 @@ MYSQL := fullstack-mysql
 
 .DEFAULT_GOAL := help
 
-.PHONY: help init up down restart ps logs build env setup \
-	shell artisan test pint fresh migrate seed queue-restart queue-failed \
+.PHONY: help init up down restart ps logs build env setup lint-check analyse swagger \
+	shell artisan test test-unit test-integration pint fresh migrate seed queue-restart queue-failed \
 	mysql clean
 
 # ============================
@@ -75,8 +75,23 @@ artisan: ## Run an artisan command (e.g. make artisan c="route:list")
 test: ## Run the test suite (optional: f=<filter>)
 	$(COMPOSE) exec $(PHP) php artisan test --compact $(if $(f),--filter=$(f))
 
+test-unit: ## Run the unit tests (tests/Unit)
+	$(COMPOSE) exec $(PHP) php artisan test --compact --testsuite=Unit
+
+test-integration: ## Run the integration tests (tests/Integration)
+	$(COMPOSE) exec $(PHP) php artisan test --compact --testsuite=Integration
+
 pint: ## Format dirty PHP files with Pint
 	$(COMPOSE) exec $(PHP) vendor/bin/pint --dirty --format agent
+
+lint-check: ## Check code style without changing files (optional: files="a.php b.php")
+	$(COMPOSE) exec -T $(PHP) vendor/bin/pint --test $(files)
+
+analyse: ## Run static analysis with PHPStan (Larastan)
+	$(COMPOSE) exec -T $(PHP) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+swagger: ## Generate the OpenAPI docs (storage/api-docs/api-docs.json)
+	$(COMPOSE) exec -T $(PHP) php artisan l5-swagger:generate
 
 migrate: ## Run pending migrations
 	$(COMPOSE) exec $(PHP) php artisan migrate --no-interaction

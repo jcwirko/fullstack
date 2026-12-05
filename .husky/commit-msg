@@ -1,0 +1,23 @@
+# Enforce one-line, lowercase Conventional Commits 1.0.0 (see .agents/skills/commit/SKILL.md).
+message_file="$1"
+
+# Ignore comment lines and trailing blank lines added by git.
+message="$(grep -v '^#' "$message_file" | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}')"
+
+case "$message" in
+    Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|test|docs|chore|build|ci|perf|style|revert)(\([a-z0-9-]+\))?!?: [a-z0-9].*[^.]$'
+
+fail() {
+    echo "commit-msg: $1" >&2
+    echo "  got:      $message" >&2
+    echo "  expected: <type>(<scope>): <description>  e.g. build(docker): add queue worker" >&2
+    exit 1
+}
+
+[ "$(printf '%s\n' "$message" | wc -l | tr -d ' ')" -eq 1 ] || fail "the message must be a single line (no body or trailers)"
+printf '%s' "$message" | grep -Eq "$pattern" || fail "the message does not follow conventional commits"
+[ "$message" = "$(printf '%s' "$message" | tr '[:upper:]' '[:lower:]')" ] || fail "the message must be entirely lowercase"
+[ "${#message}" -le 72 ] || fail "the message must be at most 72 characters (got ${#message})"

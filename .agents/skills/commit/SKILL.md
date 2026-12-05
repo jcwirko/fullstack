@@ -1,26 +1,24 @@
 ---
 name: commit
-description: Write Nadal commit messages as a single lowercase Conventional Commits 1.0.0 line with no co-author or attribution trailer. Use this skill every time a commit message is proposed, written, reviewed, or fixed in the Nadal repository, including requests like "commit this", "commiteá", "armá el mensaje de commit", "¿qué commit pongo?", or when finishing a task and suggesting the commit, even if Conventional Commits is not mentioned.
+description: Write commit messages for this repository as a single lowercase Conventional Commits 1.0.0 line with no co-author or attribution trailer. Use this skill every time a commit message is proposed, written, reviewed, or fixed, including requests like "commit this", "commiteá", "armá el mensaje de commit", "¿qué commit pongo?", or when finishing a task and suggesting the commit, even if Conventional Commits is not mentioned.
 ---
 
 # Commit
 
 Write the commit message as exactly one line that follows
 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
-and the repository's lowercase rule. The `.husky/commit-msg` hook rejects
-messages that break these rules, so a message that ignores them makes the
-user's commit fail.
+and the repository's lowercase rule.
 
 ## Format
 
 ```text
 <type>(<scope>): <description>
 <type>(<scope>)!: <description>
+<type>: <description>
 ```
 
 - **One line only.** No body, no footers, no blank lines. The project history
-  is read as a list of one-line subjects, and any extra line is rejected by the
-  hook.
+  is read as a list of one-line subjects.
 - **No attribution.** Claude Code and other assistants append trailers such as
   `Co-Authored-By: Claude ...` or "Generated with ..." by default. The user
   does not want them: commits are authored by the user, and a trailer would also
@@ -39,8 +37,8 @@ describing the behavior instead of naming the class; when a name is needed,
 write it in lowercase:
 
 ```text
-feat(game): save official game results        # instead of SaveOfficialGame
-fix(mail): retry ses delivery on throttling   # instead of SES
+fix(mail): log delivery failures              # instead of MailFailureLogger
+build(docker): pin mysql image version        # instead of MySQL
 ```
 
 ## Type
@@ -64,11 +62,11 @@ really holds two unrelated changes, suggest splitting the commit.
 
 ## Scope
 
-Use the affected module or area in lowercase, matching the repository history:
-module names such as `auth`, `tournament`, `draw`, `game`, `ranking`, `user`,
-or areas such as `mail`, `infra`, `deploy`, `agents`, `docs`. Use only
-lowercase letters, digits, and hyphens. Omit the scope only when the change has
-no clear single area.
+Use the affected module or area in lowercase. Prefer the domain module the
+change belongs to; for cross-cutting work use an area such as `api`, `db`,
+`queue`, `mail`, `docker`, `infra`, `deps`, `agents` or `docs`. Use only
+lowercase letters, digits, and hyphens, and reuse scopes that already appear in
+the history. Omit the scope only when the change has no clear single area.
 
 ## Workflow
 
@@ -82,9 +80,11 @@ no clear single area.
 ## Examples
 
 ```text
-feat(tournament): add registration deadline to tournament resource
-fix(auth): reject expired validation codes
-refactor(draw)!: return draw dto from get draw use case
-test(ranking): cover points for walkover games
+build(docker): add php, nginx, mysql and queue services
 chore(agents): add commit skill
+feat(api): add health check endpoint
+fix(queue): retry failed jobs with backoff
+refactor(db)!: rename users email column
+test(api): cover validation errors on create
+docs: add setup steps to readme
 ```

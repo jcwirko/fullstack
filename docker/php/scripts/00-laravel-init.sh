@@ -2,10 +2,9 @@
 
 set -eu
 
-# If the vendor folder or the vendor/autoload.php file does not exist, run composer install
-if [ ! -d "vendor" ] || [ ! -f "vendor/autoload.php" ]; then
-    composer install --no-interaction
-fi
+# Install the locked dependencies. It is a no-op when vendor/ already matches
+# composer.lock, and it picks up lock changes after a pull.
+composer install --no-interaction
 
 # Generate the application key only when .env does not contain one
 if ! grep -q '^APP_KEY=.' .env; then

@@ -1,19 +1,19 @@
 # Report template
 
 Use this structure. Omit a section only when it is empty, except the summary,
-the verdict, and the verification commands, which are always present.
+the verdict and the checks, which are always present.
 
 ```markdown
 # Code review: <scope>
 
-**Scope:** <staged diff | working diff | branch vs main | PR #n | files>
+**Scope:** <staged diff | working diff | branch vs main | PR #n | commit | files>
 **Intent:** <one sentence: what the change is meant to do>
 **Verdict:** Approve | Request changes | Comment
 
 ## Critical (must fix)
 
 1. `path/to/File.php:42`: <category>: <problem>.
-   - **Why:** <impact in Nadal: data loss, wrong result, security, broken contract>.
+   - **Why:** <impact: data loss, wrong result, security, broken contract>.
    - **Fix:** <concrete change, with a short code example when it helps>.
 
 ## Major (should fix)
@@ -26,16 +26,16 @@ the verdict, and the verification commands, which are always present.
 
 - `path/to/File.php:7`: <problem and suggestion in one line>.
 
+## Contract
+
+- <endpoint>: route, Form Request, Resource, Swagger and integration test
+  <match | differ in ...>.
+
 ## Tests
 
-- Integration: <present / missing for which endpoint>.
-- Unit: <which collaborators are covered or missing>.
-- Failure cases and absence of side effects: <covered / missing>.
-
-## Security
-
-<result of the security-specialist assessment, or "pending: security gate
-unavailable", or "not required: documentation only">
+- Unit: <which classes and branches are covered or missing>.
+- Integration: <which endpoints are covered or missing; side effects and
+  failure paths>.
 
 ## Done well
 
@@ -45,29 +45,32 @@ unavailable", or "not required: documentation only">
 
 - <specific question the author can answer>.
 
-## Verification commands
+## Checks
 
-Run from `nadal/`:
-
-    docker compose exec -T findra-php php -d memory_limit=1G vendor/bin/phpunit <focused test paths>
-    docker compose exec -T findra-php ./vendor/bin/phpstan analyse --memory-limit=1G
+| Command | Result |
+| --- | --- |
+| `make lint-check` | pass / fail (summary) / not run (reason) |
+| `make analyse` | ... |
+| `make test` | ... |
+| `make swagger` | ... (only when Swagger changed) |
 ```
 
 ## Verdict
 
 | Verdict | When |
 | --- | --- |
-| Approve | No critical or major findings; minor suggestions only |
-| Request changes | At least one critical or major finding |
+| Approve | No critical or major findings and every check passes |
+| Request changes | At least one critical or major finding, or a failing check |
 | Comment | No blocking findings, but open questions need answers |
 
 ## Severity
 
-| Severity | Meaning | Nadal examples |
+| Severity | Meaning | Examples |
 | --- | --- | --- |
-| Critical | Security risk, data loss, wrong business result, broken production deploy | Missing ownership check, `whereRaw` with input, edited old migration, wrong ranking points |
-| Major | Architecture, performance, or test gap that will cost later | Query outside repository, use case calling use case, N+1, endpoint without integration test |
-| Minor | Naming, readability, small improvements | Naming convention, magic number, test order |
+| Critical | Security risk, data loss, wrong business result, broken contract | Missing authorization, raw SQL with input, edited old migration, Resource exposing a hidden field, failure leaving partial data |
+| Major | Architecture, performance or test gap that will cost later | Query or `if` in a controller, `$request->all()`, missing `V1` namespace, N+1, endpoint without integration test, new class without unit tests, Swagger out of sync |
+| Minor | Naming, readability, small improvements | Naming convention, magic number, test name not describing behavior |
 
 Before sending, check that every critical and major finding has a file:line,
-an impact, and a concrete fix, and that the verdict matches the findings.
+an impact and a concrete fix, and that the verdict matches the findings and
+the checks.

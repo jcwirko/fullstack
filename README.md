@@ -17,14 +17,16 @@ Tests run against an in-memory SQLite database (see `phpunit.xml`), so they do n
 
 - Docker with Docker Compose v2
 - GNU Make
+- Node.js and npm (for the Git hooks)
 
 ## Getting started
 
-1. Clone the repository and move into it:
+1. Clone the repository, move into it and install the Git hooks:
 
     ```bash
     git clone <repository-url> fullstack
     cd fullstack
+    npm install
     ```
 
 2. Build the images, install dependencies, run migrations and seeders, and start the containers:
@@ -42,6 +44,7 @@ Tests run against an in-memory SQLite database (see `phpunit.xml`), so they do n
     ```
 
     The API is available at `http://localhost:8000`. Health check: `http://localhost:8000/up`.
+    API documentation (Swagger UI): `http://localhost:8000/api/documentation`.
 
 ## Common commands
 
@@ -51,14 +54,27 @@ Run `make help` to list every target.
 | -------------------------------- | ------------------------------------------------ |
 | `make up` / `make down`          | Start / stop the containers                      |
 | `make test`                      | Run the test suite (`make test f=<filter>`)      |
+| `make test-unit`                 | Run the unit tests                               |
+| `make test-integration`          | Run the integration tests                        |
 | `make logs s=fullstack-queue`    | Follow the queue worker logs                     |
 | `make artisan c="route:list"`    | Run any Artisan command                          |
+| `make swagger`                   | Generate the OpenAPI documentation               |
 | `make fresh`                     | Drop all tables, migrate and seed again          |
 | `make queue-restart`             | Reload the queue worker after code changes       |
 | `make queue-failed`              | List failed queue jobs                           |
 | `make shell`                     | Open a shell in the PHP container                |
 | `make mysql`                     | Open a MySQL shell on the application database   |
 | `make clean`                     | Remove containers, images and volumes            |
+
+## Git hooks
+
+[Husky](https://typicode.github.io/husky/) installs the hooks on `npm install`. They run inside the Docker containers, so the stack must be up (`make up`).
+
+| Hook         | Runs                                                              |
+| ------------ | ----------------------------------------------------------------- |
+| `commit-msg` | Requires a single lowercase [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) line, at most 72 characters |
+| `pre-commit` | Pint in check mode on the staged PHP files (`make lint-check`)    |
+| `pre-push`   | PHPStan (`make analyse`) and the test suite (`make test`)         |
 
 ## Configuration
 

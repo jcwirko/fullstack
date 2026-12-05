@@ -1,165 +1,186 @@
-# Nadal review checklist
+# Review checklist
 
 Each section lists what to check and why. Severity hints: **C** critical,
-**M** major, **m** minor. Adjust them to the real impact.
+**M** major, **m** minor. Adjust them to the real impact. The rules behind
+each check live in `.ai/rules/`; read them when a finding depends on detail.
 
 ## Contents
 
-1. Layers and module boundaries
-2. Pieces and responsibilities
-3. Data access
-4. Laravel pitfalls
-5. Correctness
-6. Security basics
-7. Tests
-8. Migrations, config, and operations
-9. Naming and documentation
+1. Versioning and placement
+2. Routes and controllers
+3. Validation
+4. Persistence
+5. Services, adapters and side effects
+6. Responses and Swagger
+7. Laravel pitfalls
+8. Correctness
+9. Security
+10. Tests
+11. Migrations and configuration
+12. Naming
 
-## 1. Layers and module boundaries
+## 1. Versioning and placement
 
-- **M** `Application` uses `Request`, `JsonResponse`, `response()`, a
-  `Resource`, `Auth::user()`, or an `Infrastructure` class. The use case must
-  stay reusable from HTTP, commands, and jobs; the controller translates.
-- **M** `Domain` depends on `Infrastructure`, `Request`, `Auth`, `response()`,
-  or `abort()`.
-- **M** A use case calls another use case. Move the shared logic to a service,
-  rule, helper, listener, or repository method.
-- **M** A module imports another module's internals (entity, concrete
-  repository, controller, resource). Cross-context communication goes through a
-  port (interface owned by the consumer), a read model, or an after-commit
-  event, with IDs, scalars, or DTOs as parameters.
-- **M** The change adds an entry to `architecture-baseline.php`. The baseline
-  can only shrink; a new exception needs an architectural decision.
-- **m** New code in `Shared` that is not really cross-cutting.
+- **M** An API class lives outside its `V1` folder or namespace: controllers
+  (`App\Http\Controllers\V1`), requests, resources, rules, factories,
+  repositories, services, adapters, Swagger classes, unit and integration
+  tests. Models, the enums they cast to, `database/` and providers stay
+  unversioned.
+- **M** A new route is outside the `v1` group in `routes/api.php`, or is
+  declared in `routes/web.php`.
+- **M** New code creates a base folder or a layer that `.ai/rules/architecture.md`
+  does not define.
 
-## 2. Pieces and responsibilities
+## 2. Routes and controllers
 
-| Piece | Should | Should not |
-| --- | --- | --- |
-| Controller | Receive the validated request, read auth/locale, call one injected use case, map the result to a Resource/status | `new` a use case, `app()` resolution, business rules, queries |
-| Validator (FormRequest) | Declare rules, `prepareForValidation`, instantiate rules with injected dependencies | `new Repository`, `app(...)`, complex queries |
-| Rule | One validation, dependencies by constructor | Resolve its own dependencies |
-| Use case | Orchestrate one entrypoint, depend on contracts, return entity/DTO/collection/`void` | HTTP types, other use cases, Eloquent queries |
-| Service | Shared logic with a clear name | Become a dumping ground of unrelated logic |
-| Repository | Every Eloquent/`DB::table()` query of its owner, implement the `Domain/Contracts` interface, explicit return types | Business rules, misleading names (`isX` returning an entity) |
-| Resource | Shape the HTTP response | Queries or business logic |
-| Provider | Bind contracts to implementations | Logic |
+- **M** One flow is split across several endpoints, or one endpoint serves
+  unrelated flows. Each flow has exactly one endpoint that triggers all of its
+  actions.
+- **M** The controller contains an `if`, a query, a calculation, a loop over
+  business data or a `try/catch` for business errors. It only coordinates:
+  build, persist, dispatch, return a Resource.
+- **M** The controller is not a resource controller in
+  `App\Http\Controllers\V1`, or uses method names outside
+  `index/store/show/update/destroy` without a reason.
+- **M** Dependencies are resolved with `app()`, `resolve()` or `new` for
+  anything beyond a plain model, instead of constructor injection.
 
 ```php
-// Bad: controller builds its dependencies
-public function store(StoreDrawValidator $request)
+// Bad: the controller decides and queries
+public function store(StoreUserRequest $request): JsonResponse
 {
-    $useCase = new CreateDraw(new DrawRepository(new Draw()));
+    if (User::where('email', $request->email)->exists()) {
+        return response()->json(['message' => 'Taken'], 422);
+    }
+    $user = User::create($request->all());
+
+    return response()->json($user, 201);
 }
 
-// Good: injected use case, controller only translates
-public function store(StoreDrawValidator $request, CreateDraw $createDraw): JsonResponse
+// Good: validation in the Form Request, persistence in the Repository
+public function store(StoreUserRequest $request): JsonResponse
 {
-    $draw = $createDraw->execute($request->validated());
+    $user = $this->userRepository->save(new User($request->validated()));
 
-    return (new DrawResource($draw))->response()->setStatusCode(201);
+    return UserResource::make($user)->response()->setStatusCode(Response::HTTP_CREATED);
 }
 ```
 
-## 3. Data access
+## 3. Validation
 
-- **M** Eloquent or `DB::table()` outside a repository when a repository
-  exists for that owner. Before adding a method, check whether an equivalent
-  one already exists.
-- **M** N+1: relations accessed inside loops or Resources without eager
-  loading. Look at Resources that read relations and at loops over
-  collections.
+- **M** Input is read with `$request->all()`, `$request->input()` or
+  `$request->get()` instead of `$request->validated()`.
+- **M** Validation lives in the controller, a Service or a Repository instead
+  of the Form Request.
+- **M** A custom check is a closure or inline logic instead of a Rule in
+  `App\Rules\V1` implementing `ValidationRule`.
+- **M** `authorize()` returns `true` on an endpoint that needs authorization.
+- **m** Missing type, length or format constraints (`string`, `max:`,
+  `email`, `integer`, `exists:`) that the database column implies.
+
+## 4. Persistence
+
+- **M** Eloquent queries, `save()`, `create()` or `DB::` calls outside a
+  Repository in `App\Repositories\V1`.
+- **M** A Factory saves the instance, or a Repository builds it with business
+  logic. Factories build, Repositories persist.
+- **M** A lookup returns `null` to be checked later instead of `findOrFail()`
+  or `firstOrFail()` (Fail Fast).
+- **M** Several writes that must succeed together are not in a transaction.
+- **m** An interface with a single implementation and no real need to swap it.
+
+## 5. Services, adapters and side effects
+
+- **M** Business rules duplicated in two places instead of one Service, Rule
+  or enum (DRY).
+- **M** An external system is called directly from a controller or Service
+  instead of an Adapter in `App\Adapters\V1`.
+- **M** A slow or failure-prone side effect (mail, external HTTP) runs inside
+  the request instead of a queued job, or a job has no failure handling when
+  the flow needs to record the failure.
+- **M** An exception is swallowed without logging or persisting the failure.
+
+## 6. Responses and Swagger
+
+- **C** The Resource exposes a field that must stay private (passwords,
+  tokens, internal flags).
+- **M** The endpoint returns `response()->json($model)` or an array instead of
+  an API Resource.
+- **M** The status code does not match the action: `201` for creation, `204`
+  for deletion without body, `422` validation, `404` missing, `403` forbidden.
+- **M** A new or changed endpoint has no Swagger class in
+  `app/Swagger/V1/<Resource>/<Method><Resource>Swagger.php`, the class is not
+  applied as an attribute on the controller method, or its path, request body,
+  responses or `operationId` differ from the real endpoint.
+
+## 7. Laravel pitfalls
+
+- **M** N+1 queries: relationships used in loops or Resources without
+  `with()` / `load()`, or `whenLoaded()` missing in the Resource.
+- **M** Mass assignment: model without `$fillable` (or with `$guarded = []`)
+  filled from request data.
+- **M** `env()` called outside `config/` files.
+- **M** Dates or money compared as strings; floats used for money.
+- **m** Queries in a loop that a single query or `whereIn` can replace.
+
+## 8. Correctness
+
+- **C** The result is wrong for a normal input: inverted condition, off-by-one
+  boundary, wrong field, wrong status.
+- **M** Edge cases ignored: empty collections, zero, duplicates, concurrent
+  requests, missing related records.
+- **M** A failure leaves partial data behind.
+
+## 9. Security
+
+- **C** Missing authorization: a user can read or change another user's data.
+- **C** Raw SQL with interpolated input (`whereRaw`, `DB::select` with
+  concatenation).
+- **C** Secrets committed, logged or returned.
+- **M** Unvalidated input reaches a query, a file path or an external call.
+
+## 10. Tests
+
+- **M** A new class has public methods without unit tests in
+  `tests/Unit/<Layer>/V1`, or a branch of a method is not covered.
+- **M** A unit test touches the database or a real external service instead of
+  mocking the dependency (`Mockery::mock`, `$this->mock`, Laravel fakes).
+- **M** A new or changed endpoint has no integration test in
+  `tests/Integration/V1/<Resource>/<Method><Resource>Test.php`, or it does not
+  assert status, JSON, persisted state and every side effect.
+- **M** Failure paths are missing: `422` per relevant rule, `404`, `401`/`403`
+  when authorization applies, and no partial data after a failure.
+- **m** Test names that do not describe behavior, or one test checking several
+  unrelated behaviors.
 
 ```php
-// Bad: one query per draw
-foreach ($draws as $draw) {
-    $draw->tournament->name;
-}
+// Bad: unit test hitting the database
+test('returns false when there is stock', function () {
+    Product::factory()->create(['stock' => 5]);
+    expect(app(StockChecker::class)->isOutOfStock(1))->toBeFalse();
+});
 
-// Good: load once in the repository
-$this->model->newQuery()->with('tournament')->get();
+// Good: the dependency is mocked and drives the branch
+test('returns false when there is stock available', function () {
+    $stockService = Mockery::mock(StockService::class);
+    $stockService->shouldReceive('getAvailable')->once()->with(10)->andReturn(5);
+
+    expect((new StockChecker($stockService))->isOutOfStock(10))->toBeFalse();
+});
 ```
 
-- **M** Unbounded reads (`all()`, `get()` on large tables) on endpoints that
-  should paginate or filter.
-- **M** Multi-write flows without a transaction, or a transaction that wraps
-  external calls (mail, S3, HTTP).
-- **m** Selecting all columns when a read model needs a few.
+## 11. Migrations and configuration
 
-## 4. Laravel pitfalls
+- **C** An already-committed migration is edited instead of adding a new one.
+- **M** Missing foreign keys, unique indexes or `NOT NULL` that the business
+  rules require.
+- **M** `down()` does not revert `up()`.
+- **M** A new environment variable is not added to `.env.example`.
 
-- **C** Mass assignment from raw input: `create($request->all())` or a model
-  without a restrictive `$fillable`. Use `validated()` data.
-- **C** Raw SQL with interpolated input in `DB::raw`, `whereRaw`,
-  `orderByRaw`, or `selectRaw`. Use bindings.
-- **M** Events, listeners, or jobs that act on data written in a transaction
-  but are not dispatched after commit (`ShouldDispatchAfterCommit`,
-  `afterCommit()`).
-- **M** Jobs and listeners that are not idempotent or have no retry policy.
-- **M** `env()` outside `config/` files; it returns `null` when config is
-  cached.
-- **m** Dates without an explicit timezone where the business rule depends on
-  it.
+## 12. Naming
 
-## 5. Correctness
-
-- **C** Wrong business result: scoring, ranking, draw progression, deadlines.
-  Compare against `docs/` and `../docs/` (for example
-  `../docs/calculo-ranking.md`, `../docs/tournament-draw.md`) when they cover
-  the flow.
-- **M** Unhandled `null`, empty collections, boundary values, and state
-  transitions that are not allowed (for example, editing a finished draw).
-- **M** Race conditions on concurrent writes (double submit, two jobs on the
-  same record) without locks or unique constraints.
-- **M** Errors swallowed or turned into the wrong HTTP status.
-
-## 6. Security basics
-
-The full assessment belongs to the `security-specialist` agent. Still flag
-what is visible during the review:
-
-- **C** Missing authorization: an endpoint or validator that lets a user act
-  on another user's resources (`authorize()`, policies, ownership checks).
-- **C** Secrets, tokens, or credentials in code, logs, or responses.
-- **M** Resources that expose internal or personal fields (emails, tokens,
-  flags) to the wrong audience.
-- **M** User input reaching file paths, URLs, or redirects without
-  validation.
-
-## 7. Tests
-
-- **M** Changed endpoint or entrypoint without an integration test under the
-  module's `Infrastructure/.../Tests/Integration`.
-- **M** Collaborator with behavior of its own (service, rule, helper,
-  listener, event, mailable, concrete repository method) without a unit test
-  under `Tests/Unit`.
-- **M** Integration tests that mock internal pieces. Only external systems
-  (mail, S3, payments, third-party APIs) may be faked.
-- **M** No failure cases, or no assertion that a failed request leaves no
-  writes and no side effects.
-- **m** Repository tests that repeat inherited `BaseRepository` operations
-  (`save`, `find`, `update`, `destroy`).
-- **m** Unit tests that extend `Tests\TestCase` without needing the
-  framework, or that hit the database when a double would do.
-- **m** File order: happy paths, then failures, then private helpers.
-- **m** Tests that assert implementation details instead of behavior.
-
-## 8. Migrations, config, and operations
-
-- **C** Editing an existing migration that may already run in production.
-  Add a new migration instead.
-- **M** Destructive migration (drop, rename, type change) without a data plan
-  or a backward-compatible rollout.
-- **M** New env variable, queue, schedule, or external service without
-  documentation and `.env.example`.
-- **M** Factory or unique-constraint changes that can break other tests.
-
-## 9. Naming and documentation
-
-- **m** Names that do not follow the conventions: use case `VerbObject`,
-  `<Resource>Controller`, `<Action>Validator`, `<Entity>Repository` with
-  `<Entity>RepositoryInterface`, `<Entity>Resource`, declarative rule names.
-- **m** Magic numbers or strings for business values; use enums or named
-  constants.
-- **m** Changed HTTP contract without updated OpenAPI annotations, or a
-  response-shape change not flagged for federer.
+- **m** Names that do not follow `.ai/rules` conventions:
+  `Store<Resource>Request`, `<Resource>Factory`, `<Resource>Repository`,
+  `<Method><Resource>Swagger`, `<Method><Resource>Test`.
+- **m** Vague names (`data`, `handle2`, `Helper`) or booleans not phrased as
+  questions (`isPaid`, `hasNotification`).

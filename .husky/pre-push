@@ -1,0 +1,18 @@
+# Run static analysis and the full test suite before pushing.
+make analyse || {
+    echo "pre-push: phpstan found issues." >&2
+    exit 1
+}
+
+make test || {
+    echo "pre-push: tests are failing." >&2
+    exit 1
+}
+
+# Validate the OpenAPI specification once there is at least one endpoint spec.
+if find app/Swagger/V1 -name '*.php' 2>/dev/null | grep -q .; then
+    make swagger || {
+        echo "pre-push: the Swagger specification does not generate." >&2
+        exit 1
+    }
+fi

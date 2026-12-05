@@ -1,0 +1,9 @@
+# Check code style of the staged PHP files only, so the hook stays fast.
+staged_php_files="$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')"
+
+[ -z "$staged_php_files" ] && exit 0
+
+make lint-check files="$(echo $staged_php_files)" || {
+    echo "pre-commit: code style issues found. Run 'make pint', stage the changes and commit again." >&2
+    exit 1
+}

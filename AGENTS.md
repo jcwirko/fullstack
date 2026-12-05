@@ -5,7 +5,34 @@ Backend-only RESTful API built with Laravel 13 on PHP 8.5.
 ## Scope
 
 - The Inertia/React starter kit files (`resources/js`, Vite, Tailwind, Wayfinder) are out of scope. Do not add or edit frontend code, and do not remove those packages without approval.
-- Expose every endpoint as JSON under `routes/api.php` (create it with `php artisan install:api` if it does not exist yet), using Form Requests for validation and Eloquent API Resources for responses.
+- Expose every endpoint as JSON under `routes/api.php` (create it with `php artisan install:api` if it does not exist yet), inside the `v1` group so URLs start with `/api/v1/`, using Form Requests for validation and Eloquent API Resources for responses.
+
+## Clarify before implementing
+
+When a feature or fix request leaves something open, ask the user before writing code instead of assuming. Guessing a requirement produces code that has to be rewritten, and the user prefers a short question over a wrong implementation.
+
+Before implementing, check that the request defines at least:
+
+- The endpoint: HTTP method, path and which resource it belongs to.
+- The input fields and their validations (required, types, formats, lengths, uniqueness, custom rules).
+- The response: status codes, fields returned and error cases.
+- The flow: every action it triggers (persistence, emails, jobs, external calls) and in what order.
+- Business rules and edge cases: conditions, limits, what happens with invalid or missing data.
+- Authorization: who can call it.
+
+If any of these is missing or ambiguous, ask concrete questions grouped in one message (for example: "Which validations does the email field have?") and wait for the answer. Do not invent validations, fields or behavior. When something has an obvious default that follows the existing rules, state the assumption in the plan so the user can correct it.
+
+## Architecture rules
+
+The project's architecture is defined in `.ai/rules/`: a versioned API (`/api/v1/...` routes and a `V1` subfolder and namespace in every API folder: controllers, requests, resources, rules, factories, repositories, services, adapters, Swagger and tests), one endpoint per flow, resource controllers that only coordinate, validation in Form Requests and custom Rules, Factories to build instances and Repositories to persist them, an L5 Swagger specification in `app/Swagger/V1/<Resource>` for every new or changed endpoint, and unit tests (`tests/Unit`, every method of every new class) plus integration tests (`tests/Integration/V1`, the full flow of every endpoint). Read `.ai/rules/index.md` and every rule file whose globs match the paths in scope before writing code. These rules take precedence over skills and generic guidelines.
+
+## Design principles
+
+Activate the `design-principles` skill for every feature, bug fix or refactor: plan the smallest change before coding and run its self-review checklist before declaring the work done.
+
+## Workflow
+
+To implement a feature or endpoint, follow the `feature` skill: clarify, plan, implement the V1 layers, Swagger, tests, checks (`make pint`, `make lint-check`, `make analyse`, `make test`, `make swagger`) and review. In Claude Code it delegates tests to the `test-writer` agent and the review to the `reviewer` agent (`.claude/agents/`); for a review on request, use the `code-reviewer` skill.
 
 ## Environment
 
@@ -15,7 +42,12 @@ The app runs in Docker (`compose.yaml`). Run PHP, Artisan, Composer and tests in
 | -------------------- | -------------------------------------------------- |
 | Artisan              | `make artisan c="route:list"`                      |
 | Tests                | `make test` or `make test f=<filter>`              |
+| Unit tests           | `make test-unit`                                   |
+| Integration tests    | `make test-integration`                            |
 | Pint                 | `make pint`                                        |
+| Style check          | `make lint-check`                                  |
+| Static analysis      | `make analyse`                                     |
+| OpenAPI docs         | `make swagger`                                     |
 | Shell                | `make shell`                                       |
 | Rebuild DB and seed  | `make fresh`                                       |
 | Queue worker logs    | `make logs s=fullstack-queue`                      |
