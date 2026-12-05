@@ -160,30 +160,3 @@ $posts = Post::withCount([
     },
 ])->get();
 ```
-
-## Keep queries out of Blade templates
-
-Prepare data before rendering a Blade template, for example in a controller, a query service, or a view composer. Queries outside the template stay visible and testable.
-
-Query in the template:
-
-```blade
-@foreach (User::all() as $user)
-    {{ $user->profile->name }}
-@endforeach
-```
-
-Data prepared before rendering:
-
-```php
-// Controller
-$users = User::with('profile')->get();
-
-return view('users.index', compact('users'));
-```
-
-```blade
-@foreach ($users as $user)
-    {{ $user->profile->name }}
-@endforeach
-```

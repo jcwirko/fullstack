@@ -10,7 +10,7 @@ Keep each test self-contained. Do not use values created by another test.
 
 First identify the subject of the check, then find an assertion designed for it. A subject-specific assertion identifies the incorrect value when the test fails.
 
-1. Search Laravel's assertions for framework subjects such as responses, the database, sessions, models, queues, events, mail, and notifications.
+1. Search Laravel's assertions for framework subjects such as responses, the database, models, queues, events, mail, and notifications.
 2. Fetch `https://pestphp.com/docs/expectations.md` for the expectations of Pest for a plain value, a type, a format, or a shape.
 3. Build the check by hand only if no assertion exists for the subject.
 4. Confirm the name in the documentation before you use it. Do not write an assertion that you did not confirm.
@@ -20,7 +20,7 @@ Use the assertion in this table for each subject.
 | Subject | Assertion to use |
 | --- | --- |
 | A return value, the state of an object, or a transformation of a value | an `expect()` chain |
-| An HTTP status, JSON, a session, or Inertia | a Laravel response assertion |
+| An HTTP status or JSON | a Laravel response assertion |
 | The state in the database | a Laravel database assertion |
 | The existence of a model | `assertModelExists($model)` rather than `assertDatabaseHas('users', ['id' => $user->id])` |
 

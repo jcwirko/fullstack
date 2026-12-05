@@ -60,35 +60,6 @@ User::where('name', $request->name)->get();
 User::whereRaw('LOWER(name) = ?', [$request->string('name')->lower()->toString()])->get();
 ```
 
-## Escape output in its context
-
-Blade's `{{ }}` syntax HTML-escapes output. Use `{!! !!}` only for content sanitized for the exact HTML context where it renders. Escaping rules differ for HTML, URLs, JavaScript, and Cascading Style Sheets.
-
-Incorrect for untrusted content:
-
-```blade
-{!! $user->bio !!}
-```
-
-Correct:
-
-```blade
-{{ $user->bio }}
-```
-
-## Apply cross-site request forgery protection
-
-Include `@csrf` in state-changing Blade forms handled by Laravel's `web` middleware. Routes intentionally excluded from cross-site request forgery (CSRF) verification, such as validated third-party webhooks, need their own authenticity check.
-
-```blade
-<form method="POST" action="/posts">
-    @csrf
-    <input type="text" name="title">
-</form>
-```
-
-Inertia applications commonly use Axios, which returns the encrypted `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header. When you use another HTTP client, confirm equivalent configuration. Do not disable CSRF protection only to fix a token mismatch.
-
 ## Rate limit sensitive endpoints
 
 Apply suitable rate limits to login attempts, password recovery, verification messages, and expensive or abuse-prone application programming interface (API) routes. Choose the limiter key deliberately. An Internet Protocol (IP) address alone can unfairly group users behind a shared network. An account identifier alone can enable targeted denial of service.

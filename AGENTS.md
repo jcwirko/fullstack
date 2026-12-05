@@ -4,7 +4,6 @@ Backend-only RESTful API built with Laravel 13 on PHP 8.5.
 
 ## Scope
 
-- The Inertia/React starter kit files (`resources/js`, Vite, Tailwind, Wayfinder) are out of scope. Do not add or edit frontend code, and do not remove those packages without approval.
 - Expose every endpoint as JSON under `routes/api.php` (create it with `php artisan install:api` if it does not exist yet), inside the `v1` group so URLs start with `/api/v1/`, using Form Requests for validation and Eloquent API Resources for responses.
 
 ## Clarify before implementing
@@ -61,7 +60,7 @@ When calling `docker compose` directly, prefix it with `USER_ID=$(id -u) GROUP_I
 
 ## Maintenance
 
-Do not run `php artisan boost:update` or `boost:install`. They regenerate frontend guidelines and skills that were removed on purpose.
+Do not run `php artisan boost:update` or `boost:install`. They regenerate guidelines and skills that were removed on purpose.
 
 <laravel-boost-guidelines>
 === foundation rules ===

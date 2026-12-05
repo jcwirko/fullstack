@@ -7,20 +7,20 @@ Let Laravel resolve models from route parameters when the default lookup and mis
 Instead of manual lookup:
 
 ```php
-public function show(int $id): View
+public function show(int $id): PostResource
 {
     $post = Post::findOrFail($id);
 
-    return view('posts.show', ['post' => $post]);
+    return PostResource::make($post);
 }
 ```
 
 Use route model binding:
 
 ```php
-public function show(Post $post): View
+public function show(Post $post): PostResource
 {
-    return view('posts.show', ['post' => $post]);
+    return PostResource::make($post);
 }
 ```
 

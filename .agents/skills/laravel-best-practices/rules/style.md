@@ -18,7 +18,6 @@ Prefer Laravel's conventions in new code, but preserve an established project co
 | Variable | camelCase | `$articlesWithAuthor` |
 | Collection | Descriptive and plural | `$activeUsers` |
 | Object | Descriptive and singular | `$activeUser` |
-| View | kebab-case | `show-filtered.blade.php` |
 | Configuration file | snake_case | `google_calendar.php` |
 | Enumeration | Singular StudlyCase | `UserType` |
 
@@ -73,20 +72,6 @@ $uri = Uri::of('https://example.com/search')
 ```
 
 Before using newer utility classes or methods, check the documentation for the project's Laravel version.
-
-## Keep presentation code maintainable
-
-Prefer the project's asset pipeline, components, and existing conventions for substantial JavaScript and Cascading Style Sheets (CSS). Small page-specific scripts or styles can be reasonable in Blade layouts or stacks. Avoid mixing large behavior and style blocks into templates.
-
-Pass server data with an encoding that fits its context. For example, Blade's `Js::from()` safely formats data for JavaScript:
-
-```blade
-<script>
-    const article = {{ Js::from($article) }};
-</script>
-```
-
-Data attributes are useful for small scalar values, but serializing a large model into an attribute can expose unnecessary fields and complicate escaping.
 
 ## Write comments that explain why
 

@@ -13,7 +13,6 @@ Measure before changing a setting. Find the slow test first, and apply a project
 - Disable Xdebug. Unless the run needs coverage, disable pcov too.
 - Disable packages that perform work on every request in the test environment. Examples are Pulse, Telescope, and Nightwatch.
 - Use the `WithCachedConfig` and `WithCachedRoutes` traits, so the run does not parse the configuration and the routes for every test.
-- Call `withoutVite()`, or `withoutMix()`, so the framework does not resolve a built asset.
 
 ## Global fakes
 
@@ -37,7 +36,7 @@ A parallel run gives each process a separate database. Each test must meet the c
 
 Run `vendor/bin/pest --parallel --tia` to run only the tests that the recent changes affect. Pest replays the cached result of each other test.
 
-Pest replays cached results rather than skipping unaffected tests. The cache includes each produced value and the covered lines and branches. Pest finds affected Laravel, Symfony, Livewire, and Inertia tests without configuration.
+Pest replays cached results rather than skipping unaffected tests. The cache includes each produced value and the covered lines and branches. Pest finds affected Laravel tests without configuration.
 
 ## How to split tests across CI
 

@@ -93,10 +93,10 @@ protected function casts(): array
 
 Cast a date or timestamp attribute when application code should treat it as a Carbon instance. Eloquent already casts the conventional `created_at` and `updated_at` timestamps.
 
-Manual parsing in the template:
+Manual parsing:
 
-```blade
-{{ Carbon::parse($order->ordered_at)->toDateString() }}
+```php
+Carbon::parse($order->ordered_at)->toDateString();
 ```
 
 Model cast:
@@ -110,9 +110,9 @@ protected function casts(): array
 }
 ```
 
-```blade
-{{ $order->ordered_at->toDateString() }}
-{{ $order->ordered_at->format('m-d') }}
+```php
+$order->ordered_at->toDateString();
+$order->ordered_at->format('m-d');
 ```
 
 ## Use `whereBelongsTo()` for relationship queries

@@ -4,7 +4,7 @@
 
 Fetch `https://laravel.com/framework/docs/http-tests` for the request helpers, the authentication helpers, and the response assertions. Confirm the name before you use it, and do not guess an assertion.
 
-Choose an assertion based on the subject of the check: the status, a header, a redirect, the JSON body, the session, a validation error, or the view. Laravel provides a named assertion for each subject that identifies the incorrect value.
+Choose an assertion based on the subject of the check: the status, a header, the JSON body, or a validation error. Laravel provides a named assertion for each subject that identifies the incorrect value.
 
 ## Endpoint coverage
 
@@ -17,7 +17,7 @@ Write a test for each applicable case:
 - The request fails the validation.
 - The request is valid. Assert both the response and the persisted state.
 
-Assert the application's actual behavior rather than a generic status code. An API returns `401` for a missing or invalid token, while a browser endpoint redirects to the sign-in route.
+Assert the application's actual behavior rather than a generic status code. For example, the API returns `401` for a missing or invalid token.
 
 ## Tenant isolation
 

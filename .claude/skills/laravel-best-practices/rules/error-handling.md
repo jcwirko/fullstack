@@ -16,7 +16,7 @@ class InvalidOrderException extends Exception
 
     public function render(Request $request): Response
     {
-        return response()->view('errors.invalid-order', status: 422);
+        return response()->json(['message' => $this->getMessage()], 422);
     }
 }
 ```
@@ -29,7 +29,7 @@ Centralized callbacks in `bootstrap/app.php` keep the application's exception po
         // Send the exception to a custom reporter.
     });
     $exceptions->render(function (InvalidOrderException $e, Request $request) {
-        return response()->view('errors.invalid-order', status: 422);
+        return response()->json(['message' => $e->getMessage()], 422);
     });
 })
 ```
