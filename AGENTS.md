@@ -32,7 +32,7 @@ Activate the `design-principles` skill for every feature, bug fix or refactor: p
 
 ## Workflow
 
-To implement a feature or endpoint, follow the `feature` skill: clarify, plan, implement the V1 layers, Swagger, tests, checks (`make pint`, `make lint-check`, `make analyse`, `make test`, `make swagger`) and review. In Claude Code it delegates tests to the `test-writer` agent and the review to the `reviewer` agent (`.claude/agents/`); for a review on request, use the `code-reviewer` skill.
+To implement a feature or endpoint, follow the `feature` skill: clarify, plan, write the failing integration tests from the contract, build each V1 layer test-first with its unit tests (TDD), Swagger, checks (`make pint`, `make lint-check`, `make analyse`, `make test`, `make swagger`) and review. In Claude Code it delegates the failing integration tests to the `test-writer` agent and the review to the `reviewer` agent (`.claude/agents/`); for a review on request, use the `code-reviewer` skill.
 
 ## Environment
 

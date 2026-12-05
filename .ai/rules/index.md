@@ -12,4 +12,4 @@ otherwise, these rules win.
 | [persistence.md](persistence.md) | `app/Models/**`, `app/Factories/**`, `app/Repositories/**` | Building instances with factories and persisting them with repositories |
 | [swagger.md](swagger.md) | `app/Swagger/**`, `app/Http/Controllers/**`, `app/Http/Requests/**`, `app/Http/Resources/**`, `routes/api.php` | OpenAPI specification required for every new or changed endpoint |
 | [security.md](security.md) | `routes/api.php`, `app/Http/**`, `app/Models/**`, `app/Providers/**`, `app/Swagger/**` | Validated input only, Sanctum Bearer tokens, rate limits, safe output |
-| [testing.md](testing.md) | `tests/**`, `app/**` | Unit tests for every new class method and integration tests for every endpoint flow |
+| [testing.md](testing.md) | `tests/**`, `app/**` | Test-first (TDD) workflow, unit tests for every new class method, integration tests for every endpoint flow, Sanctum auth in tests |

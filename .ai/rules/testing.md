@@ -14,6 +14,31 @@ Tests use Pest and both suites boot Laravel (`tests/Pest.php`). Only the
 Integration suite uses `RefreshDatabase` on an in-memory SQLite database
 (`phpunit.xml`); unit tests never touch the database.
 
+## Test-first
+
+Tests are written before the code they cover (TDD), from the outside in:
+
+1. **Red, integration.** From the contract agreed when clarifying the request
+   (endpoint, input, responses, side effects, failure paths), write the
+   integration tests of the endpoint. They fail because the endpoint does not
+   exist yet.
+2. **Red, unit.** Before writing each class that needs unit tests, write its
+   tests against the public methods and constructor dependencies stated in the
+   plan. They fail because the class or the behavior does not exist yet.
+3. **Green.** Write the minimum code that makes the failing tests pass, class
+   by class, until the integration tests pass too.
+4. **Refactor** while every test stays green.
+
+- A red test must fail for the right reason: the missing route, class or
+  behavior, never a typo or a broken assertion. Run it and read the failure
+  before writing the code.
+- Tests assert the contract, not the implementation. When a test and the code
+  disagree, the contract decides: fix the test only if it contradicts the
+  contract, ask the user if the contract is ambiguous, and never weaken a test
+  to make it pass.
+- Bug fixes follow the same cycle: the first step is the failing test that
+  reproduces the bug.
+
 ## Layout
 
 ```text
@@ -183,6 +208,32 @@ test('creates a user and sends the welcome email', function () {
 });
 ```
 
+### Authentication
+
+Protected endpoints authenticate with Sanctum tokens (`.ai/rules/security.md`).
+
+- Authenticate the request with `Sanctum::actingAs($user)` in tests of
+  protected endpoints; it does not create a real token.
+- Every protected endpoint has a test without `actingAs` that asserts `401`.
+- Login and logout tests use the real token: log in through the endpoint,
+  then send it with `$this->withToken($token)` and assert what it can access
+  (or that it no longer can, after logout).
+
+```php
+test('returns 401 without a token', function () {
+    $this->getJson('/api/v1/users/1')->assertUnauthorized();
+});
+
+test('shows the authenticated user', function () {
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $this->getJson("/api/v1/users/{$user->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $user->id);
+});
+```
+
 ## Conventions
 
 - Name tests by behavior, in lowercase sentences: `test('returns 422 when the email is already taken')`.
@@ -191,9 +242,9 @@ test('creates a user and sends the welcome email', function () {
   (unsaved) in unit tests.
 - One behavior per test. Prefer several small tests over one test with many
   unrelated assertions.
-- Bug fixes start with a failing test that reproduces the bug, at the level
-  where the bug lives (unit) and, when the bug is visible through an endpoint,
-  an integration test as well.
+- Bug fixes start with a failing test that reproduces the bug (see
+  "Test-first"), at the level where the bug lives (unit) and, when the bug is
+  visible through an endpoint, an integration test as well.
 
 ## Running
 

@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Run the full workflow to implement a feature or fix an endpoint in this Laravel API, from clarifying the request to a reviewed, tested change: clarify, plan, implement the V1 layers, Swagger, unit and integration tests, checks, and review. Use this skill whenever the user asks to build, add or change an endpoint, flow or business behavior, such as "implementá esta feature", "agregá el endpoint para...", "creá el flujo de...", "add an endpoint", "build this feature", or "/feature", even if the workflow is not mentioned.
+description: Run the full workflow to implement a feature or fix an endpoint in this Laravel API, from clarifying the request to a reviewed, tested change: clarify, plan, failing integration tests from the contract, each V1 layer built test-first with its unit tests, Swagger, checks, and review. Use this skill whenever the user asks to build, add or change an endpoint, flow or business behavior, such as "implementá esta feature", "agregá el endpoint para...", "creá el flujo de...", "add an endpoint", "build this feature", or "/feature", even if the workflow is not mentioned.
 ---
 
 # Feature workflow
@@ -33,29 +33,57 @@ responsibility of each:
 - Swagger class (`app/Swagger/V1/<Resource>`), applied on the controller method.
 - Resource controller method (`V1`) that only coordinates.
 
+For each class that gets unit tests, also state its public methods and the
+dependencies it receives through the constructor: the tests are written before
+the class and mock exactly those dependencies.
+
 Name what is deliberately left out. State any assumption that follows an
 obvious default so the user can correct it.
 
-## 3. Implement
+## 3. Red: integration tests from the contract
 
-Create files with `make artisan c="make:<type> V1/<Name> --no-interaction"`
-when a generator exists, following sibling files. Implement in this order so
-each piece exists before the next uses it: migration and model, Rules and Form
-Request, Factory and Repository, Services, Adapters and jobs, Resource,
-Swagger, controller and route. Run `make migrate` after adding migrations, and
-`make queue-restart` when jobs changed.
+Work test-first (see "Test-first" in `.ai/rules/testing.md`). Before any
+production code exists, delegate to the `test-writer` agent in red mode,
+giving it the contract from step 1 (endpoint, input and validations, response
+and status codes, every side effect, failure paths, authorization) and the
+names from the plan (route, model, Resource fields). For a bug fix, the red
+test is the one that reproduces the bug.
 
-## 4. Tests
+Run them and confirm they fail for the right reason: the route, class or
+behavior does not exist yet, not a typo or a broken test. If the agent is not
+available, write them yourself following `.ai/rules/testing.md`.
 
-Delegate to the `test-writer` agent, giving it the list of new or changed
-classes, the endpoint, the expected behavior and every failure path from
-step 1. If the agent is not available, write the tests yourself following
-`.ai/rules/testing.md`. When it reports a bug or an ambiguity, fix the code or
-ask the user; never weaken a test to make it pass.
+## 4. Green: build each layer test-first
 
-## 5. Checks
+Implement in this order so each piece exists before the next uses it:
+migration and model, Rules and Form Request, Factory and Repository, Services,
+Adapters and jobs, Resource, Swagger, controller and route. Create files with
+`make artisan c="make:<type> V1/<Name> --no-interaction"` when a generator
+exists, following sibling files.
 
-Run, and fix what fails before moving on:
+For every class that `.ai/rules/testing.md` requires a unit test for (Rules,
+Factories, Repositories, Services, Adapters, Jobs):
+
+1. Write its unit tests first, one per scenario of each public method, mocking
+   the dependencies listed in the plan. Run `make test f=<ClassName>`: they
+   fail.
+2. Write the minimum code that makes them pass. Run them again: green.
+3. Refactor while they stay green.
+
+The classes without unit tests (migration, model, Form Request, Resource,
+Swagger, controller, route) are driven by the integration tests from step 3.
+Run `make migrate` after adding migrations, and `make queue-restart` when jobs
+changed.
+
+The work is green when every test from step 3 and step 4 passes. When a test
+looks wrong, compare it with the contract from step 1: fix the test only if it
+contradicts the contract, ask the user if the contract is ambiguous, and never
+weaken a test to make it pass.
+
+## 5. Refactor and checks
+
+Refactor the whole change while the tests stay green, then run and fix what
+fails before moving on:
 
 1. `make pint`
 2. `make lint-check`
