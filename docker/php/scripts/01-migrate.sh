@@ -2,8 +2,5 @@
 
 set -eu
 
-# Migrate DB
+# Migrate DB (tests use in-memory SQLite, see phpunit.xml)
 php artisan migrate --no-interaction
-
-# Migrate Testing DB
-php artisan migrate --env testing --no-interaction

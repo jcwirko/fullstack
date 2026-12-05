@@ -1,0 +1,145 @@
+name: fullstack
+
+services:
+    fullstack-laravel-builder:
+        image: fullstack-php-dev:local
+        pull_policy: never
+        user: www-data:www-data
+        restart: 'no'
+        volumes:
+            - type: bind
+              source: ./
+              target: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        working_dir: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        depends_on:
+            fullstack-mysql:
+                condition: service_healthy
+        networks:
+            - backend
+        profiles:
+            - builder
+
+    fullstack-nginx:
+        image: fullstack-nginx-dev:local
+        build:
+            context: .
+            dockerfile: docker/nginx/Dockerfile
+            target: development
+        restart: unless-stopped
+        depends_on:
+            fullstack-php:
+                condition: service_healthy
+        ports:
+            - protocol: tcp
+              host_ip: 127.0.0.1
+              published: ${NGINX_PORT:-8000}
+              target: 80
+        volumes:
+            - type: bind
+              source: ./public
+              target: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}/public
+              read_only: true
+        healthcheck:
+            test: ['CMD', 'wget', '-qO-', 'http://localhost/up']
+            interval: 15s
+            timeout: 5s
+            retries: 5
+        networks:
+            - backend
+
+    fullstack-php:
+        image: fullstack-php-dev:local
+        build:
+            context: .
+            dockerfile: docker/php/Dockerfile
+            target: development
+            args:
+                USER_ID: ${USER_ID:?Set USER_ID to the host user ID}
+                GROUP_ID: ${GROUP_ID:?Set GROUP_ID to the host group ID}
+                INSTALL_XDEBUG: ${INSTALL_XDEBUG:-false}
+        user: www-data:www-data
+        depends_on:
+            fullstack-mysql:
+                condition: service_healthy
+        restart: unless-stopped
+        expose:
+            - 9000
+        volumes:
+            - type: bind
+              source: ./
+              target: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        working_dir: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        healthcheck:
+            test: ['CMD', 'php-fpm-healthcheck.sh']
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 30s
+        networks:
+            - backend
+
+    fullstack-queue:
+        image: fullstack-php-dev:local
+        pull_policy: never
+        command:
+            [
+                'php',
+                'artisan',
+                'queue:work',
+                '--tries=3',
+                '--backoff=10',
+                '--sleep=1',
+                '--no-interaction',
+            ]
+        user: www-data:www-data
+        volumes:
+            - type: bind
+              source: ./
+              target: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        working_dir: ${BACKEND_CONTAINER_PATH:-/var/www/fullstack}
+        depends_on:
+            fullstack-php:
+                condition: service_healthy
+            fullstack-mysql:
+                condition: service_healthy
+        restart: unless-stopped
+        stop_grace_period: 30s
+        networks:
+            - backend
+
+    fullstack-mysql:
+        image: mysql:8.4.10-oraclelinux9
+        restart: unless-stopped
+        volumes:
+            - type: volume
+              source: fullstack_mysql
+              target: /var/lib/mysql
+        ports:
+            - protocol: tcp
+              host_ip: 127.0.0.1
+              published: ${FORWARD_DB_PORT:-3307}
+              target: 3306
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+            MYSQL_DATABASE: ${DB_DATABASE:-fullstack}
+            MYSQL_USER: ${DB_USERNAME:-fullstack}
+            MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'mysqladmin ping -h localhost -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
+        networks:
+            - backend
+
+networks:
+    backend:
+        driver: bridge
+
+volumes:
+    fullstack_mysql: {}

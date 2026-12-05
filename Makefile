@@ -2,112 +2,108 @@
 # GENERAL VARIABLES
 # ============================
 
-ENV := development
+# Host user/group so files created inside the containers keep the right owner.
+export USER_ID ?= $(shell id -u)
+export GROUP_ID ?= $(shell id -g)
 
-include .env.${ENV}
-export
-
-# Docker Compose
-COMPOSE_DEV := docker compose -f compose.yaml
+COMPOSE := docker compose -f compose.yaml
+PHP := fullstack-php
+BUILDER := fullstack-laravel-builder
+QUEUE := fullstack-queue
+MYSQL := fullstack-mysql
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down restart init ps clean \
-	build-fd docker-build docker-infrastructure \
-	create-testing-database reset-testing-database add-testing-database \
-	build-laravel docker-up docker-down docker-down-clear docker-clean docker-ps
+.PHONY: help init up down restart ps logs build env setup \
+	shell artisan test pint fresh migrate seed queue-restart queue-failed \
+	mysql clean
 
 # ============================
 # MAIN COMMANDS
 # ============================
 
 help: ## Show available commands
-	@awk 'BEGIN { FS = ":.*##"; printf "Usage: make <target>\n\nTargets:\n" } /^[a-zA-Z0-9_-]+:.*##/ { printf "  %-26s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN { FS = ":.*##"; printf "Usage: make <target>\n\nTargets:\n" } /^[a-zA-Z0-9_-]+:.*##/ { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-up: docker-up ## Start the development environment
-down: docker-down ## Stop the development environment
+init: ## Build images, prepare Laravel (deps, key, migrate, seed) and start everything
+	$(MAKE) env
+	$(MAKE) build
+	$(MAKE) setup
+	$(MAKE) up
 
-restart: ## Restart the development environment
-	$(MAKE) docker-down
-	$(MAKE) docker-up
+up: ## Start the containers
+	$(call print_banner, Starting containers...)
+	$(COMPOSE) up -d --wait
 
-init: ## Initialize and start the development environment
-	$(MAKE) build-fd
-	$(MAKE) docker-up
+down: ## Stop the containers
+	$(call print_banner, Stopping containers...)
+	$(COMPOSE) down
 
-ps: docker-ps ## Show development container status
-clean: docker-clean ## Remove development containers, images, and volumes
+restart: down up ## Restart the containers
+
+ps: ## Show container status
+	$(COMPOSE) ps
+
+logs: ## Follow logs (optional: s=<service>, e.g. make logs s=fullstack-queue)
+	$(COMPOSE) logs -f --tail=100 $(s)
 
 # ============================
 # BUILD TASKS
 # ============================
 
-build-fd: ## Build and initialize the development environment
-	$(MAKE) docker-build
-	$(MAKE) docker-infrastructure
-	$(MAKE) copy-laravel-env
-	$(MAKE) create-testing-database
-	$(MAKE) build-minio
-	$(MAKE) build-laravel
+env: ## Create .env from .env.example if it does not exist
+	@test -f .env || (cp .env.example .env && echo ".env created from .env.example")
 
-docker-build: ## Build the shared PHP image and Nginx image
+build: ## Build the PHP and Nginx images
 	$(call print_banner, Building Docker images...)
-	$(COMPOSE_DEV) build findra-php findra-nginx
+	$(COMPOSE) build $(PHP) fullstack-nginx
 
-docker-infrastructure: ## Start the development infrastructure services
-	$(call print_banner, Starting infrastructure services...)
-	$(COMPOSE_DEV) up -d --wait findra-mysql findra-redis findra-minio
-
-copy-laravel-env: ## Copy .env.${ENV} to .env if it does not exist
-	$(call print_banner, Checking if .env already exists...)
-	$(COMPOSE_DEV) run --rm -T --workdir=$(BACKEND_CONTAINER_PATH) findra-laravel-builder sh -c \
-		'test -f .env || cp .env.${ENV} .env'
-
-create-testing-database: ## Create the testing database if it does not exist
-	$(call print_banner, Creating the testing database...)
-	$(COMPOSE_DEV) up -d --wait findra-mysql
-	$(COMPOSE_DEV) exec -T findra-mysql sh -c \
-		'MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql -u root -e "CREATE USER IF NOT EXISTS '\''$${MYSQL_USER}'\''@'\''%'\'' IDENTIFIED BY '\''$${MYSQL_PASSWORD}'\''; GRANT ALL PRIVILEGES ON *.* TO '\''$${MYSQL_USER}'\''@'\''%'\'' WITH GRANT OPTION; FLUSH PRIVILEGES;"'
-	$(COMPOSE_DEV) exec -T findra-mysql sh -c \
-		'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql -u "$${MYSQL_USER}" -e "CREATE DATABASE IF NOT EXISTS $(DB_DATABASE_TESTING);"'
-
-reset-testing-database: ## Recreate the testing database and delete its data
-	$(call print_banner, Resetting the testing database...)
-	$(COMPOSE_DEV) up -d --wait findra-mysql
-	$(COMPOSE_DEV) exec -T findra-mysql sh -c \
-		'MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql -u root -e "DROP DATABASE IF EXISTS $(DB_DATABASE_TESTING); CREATE DATABASE $(DB_DATABASE_TESTING);"'
-
-add-testing-database: create-testing-database ## Deprecated alias for create-testing-database
-
-build-laravel: ## Install dependencies, generate the app key, migrate, and seed
-	$(call print_banner, Running Laravel setups...)
-	$(COMPOSE_DEV) run --rm -T findra-laravel-builder /usr/local/bin/laravel-setup.sh
+setup: ## Install composer deps, generate the app key, migrate and seed
+	$(call print_banner, Running Laravel setup...)
+	$(COMPOSE) run --rm -T $(BUILDER) laravel-setup.sh
 
 # ============================
-# DOCKER TASKS
+# LARAVEL TASKS
 # ============================
 
-docker-up: ## Start Docker containers
-	$(call print_banner, Starting Docker containers...)
+shell: ## Open a shell in the PHP container
+	$(COMPOSE) exec $(PHP) bash
 
-	$(COMPOSE_DEV) up -d --wait
+artisan: ## Run an artisan command (e.g. make artisan c="route:list")
+	$(COMPOSE) exec $(PHP) php artisan $(c)
 
-docker-down: ## Stop Docker containers
-	$(call print_banner, Stopping Docker containers...)
-	$(COMPOSE_DEV) down
+test: ## Run the test suite (optional: f=<filter>)
+	$(COMPOSE) exec $(PHP) php artisan test --compact $(if $(f),--filter=$(f))
 
-docker-down-clear: ## Stop and remove all Docker containers, images, and volumes
-	$(MAKE) docker-clean
+pint: ## Format dirty PHP files with Pint
+	$(COMPOSE) exec $(PHP) vendor/bin/pint --dirty --format agent
 
-docker-clean: ## Clean Docker environment
+migrate: ## Run pending migrations
+	$(COMPOSE) exec $(PHP) php artisan migrate --no-interaction
+
+seed: ## Run the database seeders
+	$(COMPOSE) exec $(PHP) php artisan db:seed --no-interaction
+
+fresh: ## Drop all tables, migrate and seed again
+	$(COMPOSE) exec $(PHP) php artisan migrate:fresh --seed --no-interaction
+
+queue-restart: ## Restart the queue worker so it picks up code changes
+	$(COMPOSE) exec $(PHP) php artisan queue:restart
+
+queue-failed: ## List failed queue jobs
+	$(COMPOSE) exec $(PHP) php artisan queue:failed
+
+mysql: ## Open a MySQL shell on the application database
+	$(COMPOSE) exec $(MYSQL) sh -c 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql -u "$${MYSQL_USER}" "$${MYSQL_DATABASE}"'
+
+# ============================
+# CLEANUP
+# ============================
+
+clean: ## Remove containers, images and volumes (deletes the database)
 	$(call print_banner, Cleaning Docker environment...)
-	$(COMPOSE_DEV) down --rmi all --volumes
+	$(COMPOSE) down --rmi all --volumes
 
-docker-ps: ## Show Docker containers' status
-	$(call print_banner, Showing Docker containers' status...)
-	$(COMPOSE_DEV) ps
-
-# Define la función para imprimir mensajes decorativos
 define print_banner
 	@printf '\n#########################################\n'
 	@printf '####  %s\n' '$(strip $(1))'

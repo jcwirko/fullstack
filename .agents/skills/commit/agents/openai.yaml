@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nadal Commit"
+  short_description: "One-line Conventional Commits messages for Nadal"
+  default_prompt: "Use $commit to write the commit message for this Nadal change."
