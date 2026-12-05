@@ -138,6 +138,14 @@ public function store(StoreUserRequest $request): JsonResponse
   concatenation).
 - **C** Secrets committed, logged or returned.
 - **M** Unvalidated input reaches a query, a file path or an external call.
+- **C** Request data read with `all()`, `input()` or `get()` instead of
+  `validated()`/`safe()`, or passed straight to `create()`/`fill()`/`update()`.
+- **C** A route that should be protected is missing `auth:sanctum`, or a
+  token, password or hidden attribute is returned in a response.
+- **M** A route outside the `throttle:api` limiter, or a login route without
+  `throttle:login` (see `.ai/rules/security.md`).
+- **M** A Resource returns `parent::toArray()` or the model instead of listing
+  fields explicitly.
 
 ## 10. Tests
 

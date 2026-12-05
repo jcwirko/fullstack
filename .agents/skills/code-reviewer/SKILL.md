@@ -26,7 +26,7 @@ Read before judging, because the checklist only summarizes them:
 - `AGENTS.md`: scope, clarify-before-implementing, environment.
 - `.ai/rules/index.md` and every rule file whose globs match the changed
   paths (`architecture.md`, `http.md`, `validation.md`, `persistence.md`,
-  `swagger.md`, `testing.md`). These rules win over generic advice.
+  `swagger.md`, `security.md`, `testing.md`). These rules win over generic advice.
 - `.agents/skills/design-principles/SKILL.md`: the self-review checklist.
 - `references/checklist.md` (next to this file): concrete checks with bad and
   good examples. Load it at the start of every review.
