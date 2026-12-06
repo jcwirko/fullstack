@@ -73,13 +73,13 @@ artisan: ## Run an artisan command (e.g. make artisan c="route:list")
 	$(COMPOSE) exec $(PHP) php artisan $(c)
 
 test: ## Run the test suite (optional: f=<filter>)
-	$(COMPOSE) exec $(PHP) php artisan test --compact $(if $(f),--filter=$(f))
+	$(COMPOSE) exec -T $(PHP) php artisan test --compact $(if $(f),--filter=$(f))
 
 test-unit: ## Run the unit tests (tests/Unit)
-	$(COMPOSE) exec $(PHP) php artisan test --compact --testsuite=Unit
+	$(COMPOSE) exec -T $(PHP) php artisan test --compact --testsuite=Unit
 
 test-integration: ## Run the integration tests (tests/Integration)
-	$(COMPOSE) exec $(PHP) php artisan test --compact --testsuite=Integration
+	$(COMPOSE) exec -T $(PHP) php artisan test --compact --testsuite=Integration
 
 pint: ## Format dirty PHP files with Pint
 	$(COMPOSE) exec $(PHP) vendor/bin/pint --dirty --format agent
