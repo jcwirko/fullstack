@@ -73,6 +73,7 @@ Read before judging, because the checklist only summarizes them:
   preference when the code follows the documented rules.
 - Do not ask for abstractions the rules do not require (interfaces with one
   implementation, base classes, extra layers): that breaks KISS and YAGNI.
+  Repository contracts are required by the rules, so they are not one of them.
 - If the author explained a non-obvious choice (comment, commit, PR text),
   acknowledge it before proposing an alternative.
 - Name what is done well, specifically. It tells the author which patterns to

@@ -87,7 +87,12 @@ public function store(StoreUserRequest $request): JsonResponse
 - **M** A lookup returns `null` to be checked later instead of `findOrFail()`
   or `firstOrFail()` (Fail Fast).
 - **M** Several writes that must succeed together are not in a transaction.
-- **m** An interface with a single implementation and no real need to swap it.
+- **M** A repository without a contract in `app/Contracts/Repositories/V1`,
+  a public repository method missing from its contract, a class that injects
+  the concrete repository instead of the contract, or a contract without its
+  binding in `RepositoryServiceProvider`.
+- **m** An interface other than a repository contract with a single
+  implementation and no real need to swap it.
 
 ## 5. Services, adapters and side effects
 

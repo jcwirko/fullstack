@@ -31,8 +31,8 @@ Allowed:
 - Receive the validated Form Request.
 - Build a simple model instance directly with `new Model(...)` from the
   validated data, when creating it needs no logic.
-- Call a Factory, a Repository, Services and Adapters, injected through the
-  constructor or the method signature.
+- Call a Factory, a Repository (through its contract), Services and Adapters,
+  injected through the constructor or the method signature.
 - Dispatch a job or an event that belongs to the flow.
 - Return an API Resource with the right status code.
 
@@ -56,7 +56,7 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly UserFactory $userFactory,
-        private readonly UserRepository $userRepository,
+        private readonly UserRepositoryInterface $userRepository,
     ) {}
 
     public function store(StoreUserRequest $request): JsonResponse

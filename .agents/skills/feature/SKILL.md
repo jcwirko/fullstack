@@ -27,7 +27,10 @@ responsibility of each:
 - Migration, model and model factory when the data is new.
 - Form Request and custom Rules (`V1`).
 - Factory, only when building the instance needs logic (`V1`).
-- Repository (`V1`), Service and Adapter only when the flow needs them.
+- Repository contract (`app/Contracts/Repositories/V1`) and Repository (`V1`),
+  bound in `RepositoryServiceProvider`; Service and Adapter only when the flow
+  needs them.
+- Policy (`V1`) when the endpoint needs authorization.
 - Jobs for side effects outside the request.
 - API Resource (`V1`).
 - Swagger class (`app/Swagger/V1/<Resource>`), applied on the controller method.
@@ -56,7 +59,8 @@ available, write them yourself following `.ai/rules/testing.md`.
 ## 4. Green: build each layer test-first
 
 Implement in this order so each piece exists before the next uses it:
-migration and model, Rules and Form Request, Factory and Repository, Services,
+migration and model, Policy, Rules and Form Request, Factory, repository
+contract, Repository and its binding, Services,
 Adapters and jobs, Resource, Swagger, controller and route. Create files with
 `make artisan c="make:<type> V1/<Name> --no-interaction"` when a generator
 exists, following sibling files.

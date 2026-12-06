@@ -144,7 +144,7 @@ framework boundaries (`Mail::fake()`, `Queue::fake()`, `Http::fake()`,
 
 | Class | What to mock | What to assert |
 | --- | --- | --- |
-| Service | Repositories, adapters and other services it calls | The result of each branch, exceptions, calls to its dependencies |
+| Service | Repository contracts (`Mockery::mock(UserRepositoryInterface::class)`), adapters and other services it calls | The result of each branch, exceptions, calls to its dependencies |
 | Factory | Services it calls, if any | The built instance has the right attributes and is not persisted |
 | Repository | The model or query it calls (`Mockery::mock(User::class)`) | It calls the right persistence method (`save`, `delete`) and returns the model |
 | Adapter | The external client (`Http::fake()`, mocked SDK client) | The request it sends and how it maps responses and errors |

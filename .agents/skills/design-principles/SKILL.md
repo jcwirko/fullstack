@@ -46,6 +46,8 @@ also easier to explain.
   decisions, not over-engineering. Within them, prefer a plain method over an
   extra pattern: add an interface, abstract class or new kind of layer only
   when there is a concrete second use or a real need to swap implementations.
+  Repository contracts are the exception: every repository has one, as
+  `.ai/rules/persistence.md` requires.
 - Prefer early returns over nested conditionals; keep methods short enough to
   read without scrolling.
 
